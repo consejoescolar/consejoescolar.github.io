@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat de sugerencias | Consejo Escolar</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{font-family:"Segoe UI",Arial,sans-serif;color:#1e293b;background:#f3f6fc}*{box-sizing:border-box}body{margin:0;line-height:1.5}header{background:#142747;color:white;padding:22px max(20px,calc((100% - 900px)/2))}main{max-width:900px;margin:32px auto;padding:0 18px}.card{background:white;border-radius:16px;padding:24px;box-shadow:0 8px 30px #14274714;margin-bottom:18px}h1{font-size:24px;margin:0}h2{font-size:20px;margin-top:0}p{margin:8px 0;color:#64748b}label{display:block;font-weight:650;margin:12px 0 6px}input,textarea{width:100%;padding:12px;border:1px solid #d5dce8;border-radius:9px;font:inherit}textarea{min-height:90px;resize:vertical}button{border:0;border-radius:9px;background:#2457d6;color:white;font:inherit;font-weight:700;padding:11px 16px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.row{display:flex;gap:10px;align-items:end}.row>div{flex:1}.row input{margin-bottom:0}.row button{white-space:nowrap}.secondary{background:#e8eefc;color:#1d3f86}.error{display:none;margin-top:12px;padding:12px;border-radius:8px;color:#991b1b;background:#fee2e2}.notice{padding:12px;background:#eff6ff;color:#254a85;border-radius:8px;margin:12px 0}.chat{display:grid;gap:10px;margin:18px 0}.bubble{max-width:85%;padding:12px 14px;border-radius:12px;background:#f1f5f9;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.admin{justify-self:end;background:#e8eefc}.bubble small{display:block;color:#64748b;font-size:12px;margin-bottom:4px}.bubble .time{margin:5px 0 0}.hidden{display:none!important}.count{font-size:12px;text-align:right;color:#64748b;margin-top:4px}@media(max-width:600px){.row{display:grid}.row button{width:100%}.card{padding:18px}}
+</style>
+</head>
+<body>
+<header><h1>💬 Chat de sugerencias</h1></header>
+<main>
+<section class="card">
+<h2>Acceder a la conversación</h2>
+<p>Introduce el código CES privado de la sugerencia. El Consejo Escolar puede iniciar sesión para responder como administrador.</p>
+<label for="code">Código privado de consulta</label>
+<div class="row"><div><input id="code" maxlength="64" autocomplete="off" placeholder="CES-…"></div><button id="openChat">Abrir chat</button></div>
+<div id="adminLogin" class="hidden"><p class="notice">Para escribir como administrador, inicia sesión con una cuenta autorizada.</p><label for="email">Correo de administrador</label><input id="email" type="email" autocomplete="username"><label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password"><div class="row"><button id="login">Iniciar sesión de administrador</button><button id="logout" class="secondary hidden">Cerrar sesión</button></div></div>
+<div id="error" class="error" role="alert"></div>
+</section>
+<section id="conversation" class="card hidden"><h2 id="suggestionTitle">Conversación</h2><p id="retentionNote">Los mensajes se eliminan automáticamente a los 5 días.</p><div id="messages" class="chat" aria-live="polite"></div><form id="sendForm"><label for="message">Escribe un mensaje</label><textarea id="message" maxlength="2000" required placeholder="Escribe aquí…"></textarea><div class="count"><span id="length">0</span>/2000</div><button id="send" type="submit">Enviar mensaje</button></form></section>
+</main>
+<script>
+const SUPABASE_URL="https://cfhfygulnyodsucfdryq.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_MFwklc6wpsOrvTgyc6f82A_uPZ_Rxq6";
+let client=null,tokenHash="",refreshTimer=null;
+const $=id=>document.getElementById(id);
+function db(){if(!window.supabase?.createClient)throw Error("No se ha podido cargar Supabase.");if(!client)client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);return client}
+function normalize(v){return v.trim().toUpperCase().replace(/\s+/g,"")}
+async function hashCode(v){const bytes=new TextEncoder().encode(normalize(v));const digest=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,"0")).join("")}
+function error(message){$("error").textContent=message;$("error").style.display="block"}
+function clearError(){$("error").textContent="";$("error").style.display="none"}
+async function verifyAdmin(){const {data:{user}}=await db().auth.getUser();if(!user)return false;const {data,error}=await db().from("admins").select("user_id").eq("user_id",user.id).maybeSingle();if(error)throw error;return !!data}
+function renderMessages(rows){const box=$("messages");box.replaceChildren();if(!rows.length){const empty=document.createElement("p");empty.textContent="Todavía no hay mensajes. Puedes iniciar la conversación.";box.append(empty);return}for(const row of rows){const bubble=document.createElement("article");bubble.className="bubble"+(row.sender==="admin"?" admin":"");const author=document.createElement("small");author.textContent=row.sender==="admin"?"Consejo Escolar":"Persona remitente";const body=document.createElement("div");body.textContent=row.body;const time=document.createElement("small");time.className="time";time.textContent=new Date(row.created_at).toLocaleString("es-ES");bubble.append(author,body,time);box.append(bubble)}box.scrollTop=box.scrollHeight}
+async function loadMessages(){if(!tokenHash)return;const {data,error}=await db().rpc("get_suggestion_chat",{tracking_token_hash_in:tokenHash});if(error)throw error;renderMessages(data||[])}
+async function openConversation(){clearError();const code=normalize($("code").value);if(!code){error("Introduce el código CES.");return}const button=$("openChat");button.disabled=true;try{tokenHash=await hashCode(code);const {data,error:rpcError}=await db().rpc("get_my_suggestion",{tracking_token_hash_in:tokenHash});if(rpcError)throw rpcError;const suggestion=Array.isArray(data)?data[0]:data;if(!suggestion)throw Error("No encontramos una sugerencia con ese código.");$("suggestionTitle").textContent="Chat: "+suggestion.title;const isAdmin=await verifyAdmin();$("adminLogin").classList.toggle("hidden",isAdmin);$("logout").classList.toggle("hidden",!isAdmin);$("conversation").classList.remove("hidden");await loadMessages();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>loadMessages().catch(e=>console.warn(e)),30000)}catch(e){tokenHash="";error(e.message||"No se ha podido abrir el chat.")}finally{button.disabled=false}}
+$("openChat").addEventListener("click",openConversation);
+$("login").addEventListener("click",async()=>{clearError();const button=$("login");button.disabled=true;try{const {error:authError}=await db().auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(authError)throw authError;if(!await verifyAdmin()){await db().auth.signOut();throw Error("Esta cuenta no tiene permisos de administrador.")}$("adminLogin").classList.add("hidden");$("logout").classList.remove("hidden");if(tokenHash)await loadMessages()}catch(e){error(e.message||"No se pudo iniciar sesión.")}finally{button.disabled=false}});
+$("logout").addEventListener("click",async()=>{await db().auth.signOut();$("adminLogin").classList.remove("hidden");$("logout").classList.add("hidden")});
+$("message").addEventListener("input",()=>$("length").textContent=$("message").value.length);
+$("sendForm").addEventListener("submit",async e=>{e.preventDefault();clearError();if(!tokenHash){error("Abre primero la conversación con el código CES.");return}const button=$("send"),body=$("message").value.trim();if(!body)return;button.disabled=true;try{const {error:sendError}=await db().rpc("send_suggestion_chat_message",{tracking_token_hash_in:tokenHash,message_in:body});if(sendError)throw sendError;$("message").value="";$("length").textContent="0";await loadMessages()}catch(err){error(err.message||"No se pudo enviar el mensaje. Comprueba que se haya ejecutado el SQL de configuración.")}finally{button.disabled=false}});
+(async()=>{try{const {data:{session}}=await db().auth.getSession();if(session){const allowed=await verifyAdmin();if(!allowed)await db().auth.signOut()}}catch(e){console.warn(e)}})();
+</script>
+</body>
+</html>
