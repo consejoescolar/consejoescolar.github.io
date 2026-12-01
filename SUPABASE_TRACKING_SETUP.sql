@@ -79,6 +79,7 @@ RETURNS TABLE (
   title text,
   description text,
   status text,
+  admin_response text,
   created_at timestamptz
 )
 LANGUAGE sql
@@ -86,7 +87,8 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT s.category, s.title, s.description, s.status, s.created_at
+  SELECT s.category, s.title, s.description, s.status,
+         s.admin_response, s.created_at
   FROM public.suggestions AS s
   WHERE s.tracking_token_hash = $1
   LIMIT 1;
