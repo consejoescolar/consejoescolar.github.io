@@ -8,6 +8,45 @@
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23142747'/%3E%3Ctext x='50' y='66' font-size='58' text-anchor='middle'%3E🎓%3C/text%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+/* DISTRIBUCIÓN DEL PANEL DE ADMINISTRACIÓN */
+.admin-fields {
+    display: grid !important;
+    grid-template-columns: 230px minmax(0, 1fr) !important;
+    gap: 12px !important;
+    align-items: end !important;
+}
+
+.admin-fields > div:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.admin-fields > div:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.admin-fields > div:last-child {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+}
+
+.admin-fields > div:last-child button {
+    margin-right: 6px;
+}
+
+/* ADAPTACIÓN A MÓVILES */
+@media (max-width: 700px) {
+    .admin-fields {
+        grid-template-columns: 1fr !important;
+    }
+
+    .admin-fields > div {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+    }
+}
 :root{--primary:#2457d6;--dark:#142747;--background:#f3f6fc;--text:#1e293b;--muted:#64748b;--border:#d5dce8}
 *{box-sizing:border-box;margin:0;padding:0}body{font-family:"Segoe UI",Arial,sans-serif;background:var(--background);color:var(--text);line-height:1.6}header{background:linear-gradient(135deg,#142747,#2457d6);color:#fff;padding:20px 8%}nav{display:flex;align-items:center;gap:14px}.logo{width:48px;height:48px;border-radius:14px;background:#ffffff20;display:grid;place-items:center;font-size:27px}.brand{font-weight:700;font-size:17px}.brand small{display:block;font-size:12px;color:#cbdaf7;font-weight:400}.hero{max-width:850px;margin:auto;padding:55px 20px 70px;text-align:center}.hero h1{font-size:clamp(34px,6vw,52px);line-height:1.15;margin:12px 0 18px}.hero p{color:#dbeafe;font-size:17px;max-width:650px;margin:auto}main{max-width:1000px;margin:-25px auto 60px;padding:0 20px}.card{background:#fff;border-radius:18px;padding:35px;box-shadow:0 12px 40px #14274712;margin-bottom:24px}.card h2{font-size:28px;margin-bottom:5px}.subtitle{color:var(--muted);margin-bottom:24px;text-align:center}label{display:block;font-weight:600;margin-bottom:8px}input,select,textarea{width:100%;padding:13px;border:1px solid var(--border);border-radius:10px;font:inherit;color:var(--text);background:#fff;margin-bottom:18px}input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px #2457d620}textarea{min-height:130px;resize:vertical}button{border:0;border-radius:10px;padding:13px 17px;background:var(--primary);color:#fff;font-size:15px;font-weight:700;cursor:pointer}button:disabled{opacity:.6;cursor:not-allowed}button.secondary{background:#e8eefc;color:#1d3f86}button.danger{background:#b42318}.full-button{width:100%}.privacy{margin-top:20px;padding:15px;background:#eff6ff;color:#254a85;border-radius:10px;font-size:13px}.success,.error{display:none;padding:15px;border-radius:10px;margin-top:18px}.success{background:#dcfce7;color:#166534}.error{background:#fee2e2;color:#991b1b}.hidden{display:none!important}.tracking-form{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}.tracking-form input{margin:0}.tracking-form button{height:50px}.tracking-list{margin-top:17px}.empty{padding:25px;text-align:center;color:var(--muted);background:#f8faff;border-radius:12px}.tracking-item,.suggestion{border:1px solid #e1e7f0;border-radius:13px;padding:18px;margin-top:14px;background:#fff}.tracking-item h3,.suggestion h3{margin:5px 0}.tracking-item p{margin-top:6px}.tracking-code{font-family:monospace;font-size:18px;font-weight:700;letter-spacing:1px;overflow-wrap:anywhere}.meta{color:var(--muted);font-size:13px}.suggestion-head,.admin-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.admin-top h2{margin:0}.suggestion-description{white-space:pre-wrap;margin:12px 0}.admin-tools{display:grid;grid-template-columns:1fr 220px auto;gap:12px;align-items:center;margin:18px 0}.admin-tools input,.admin-tools select{margin:0}.admin-fields{
   display:grid;
