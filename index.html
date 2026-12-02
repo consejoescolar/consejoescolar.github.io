@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -9,60 +10,154 @@
 <script>
 (async()=>{
   try {
-    const response = await fetch("https://raw.githubusercontent.com/consejoescolar/consejoescolar.github.io/7d3a161db92ce094fa5738a011a37f35a5f369cc/index.html", {cache:"no-store"});
-    if (!response.ok) throw new Error("No se pudo restaurar la página original.");
+    // Cargamos la página original desde GitHub.
+    const response = await fetch(
+      "https://raw.githubusercontent.com/consejoescolar/consejoescolar.github.io/7d3a161db92ce094fa5738a011a37f35a5f369cc/index.html",
+      {cache:"no-store"}
+    );
+
+    if (!response.ok) {
+      throw new Error("No se pudo restaurar la página original.");
+    }
+
     const original = await response.text();
 
+    // Mostramos la página original.
     document.open();
     document.write(original);
     document.close();
 
+    // Estilos de la sección de comentarios.
     const style = document.createElement("style");
+
     style.textContent = `
-      details.ces-comments{border-top:1px solid #d5dce8;margin-top:14px;padding-top:10px}
-      details.ces-comments summary{cursor:pointer;color:#2457d6;font-weight:700}
-      .ces-chat-note{color:#64748b;font-size:12px;margin:8px 0}
-      .ces-chat-messages{max-height:280px;overflow:auto;background:#f8fafc;border-radius:10px;padding:10px;margin:10px 0}
-      .ces-chat-message{max-width:82%;margin:8px 0;padding:8px 10px;border-radius:10px;background:white;border:1px solid #d5dce8}
-      .ces-chat-message.admin{margin-left:auto;background:#eaf0ff;border:0}
-      .ces-chat-message small{display:block;color:#64748b;margin-top:3px}
-      .ces-chat-form{display:flex;gap:8px}
-      .ces-chat-form input{flex:1;margin:0}
-      .ces-chat-form button{white-space:nowrap}
+      details.ces-comments{
+        border-top:1px solid #d5dce8;
+        margin-top:14px;
+        padding-top:10px
+      }
+
+      details.ces-comments summary{
+        cursor:pointer;
+        color:#2457d6;
+        font-weight:700
+      }
+
+      .ces-chat-note{
+        color:#64748b;
+        font-size:12px;
+        margin:8px 0
+      }
+
+      .ces-chat-messages{
+        max-height:280px;
+        overflow:auto;
+        background:#f8fafc;
+        border-radius:10px;
+        padding:10px;
+        margin:10px 0
+      }
+
+      .ces-chat-message{
+        max-width:82%;
+        margin:8px 0;
+        padding:8px 10px;
+        border-radius:10px;
+        background:white;
+        border:1px solid #d5dce8
+      }
+
+      .ces-chat-message.admin{
+        margin-left:auto;
+        background:#eaf0ff;
+        border:0
+      }
+
+      .ces-chat-message small{
+        display:block;
+        color:#64748b;
+        margin-top:3px
+      }
     `;
+
     document.head.appendChild(style);
 
     const SUPABASE_URL = "https://cfhfygulnyodsucfdryq.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFwklc6wpsOrvTgyc6f82A_uPZ_Rxq6";
+
+    const SUPABASE_PUBLISHABLE_KEY =
+      "sb_publishable_MFwklc6wpsOrvTgyc6f82A_uPZ_Rxq6";
+
     let chatClient = null;
 
+    // Inicializamos Supabase cuando sea necesario.
     function chatDb() {
-      if (!chatClient) chatClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      if (!chatClient) {
+        chatClient = window.supabase.createClient(
+          SUPABASE_URL,
+          SUPABASE_PUBLISHABLE_KEY
+        );
+      }
+
       return chatClient;
     }
 
+    // Evitamos que el contenido de los mensajes se interprete como HTML.
     function chatEsc(value) {
-      return String(value ?? "").replace(/[&<>"']/g, character => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[character]);
+      return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+      })[character]);
     }
 
+    // Convertimos las fechas al formato español.
     function chatDate(value) {
-      return value ? new Date(value).toLocaleString("es-ES") : "Fecha desconocida";
+      return value
+        ? new Date(value).toLocaleString("es-ES")
+        : "Fecha desconocida";
     }
 
+    // Cargamos los comentarios existentes de cada sugerencia.
     async function loadAdminChat(article, box) {
       const suggestionId = article.dataset.id;
+
       box.textContent = "Cargando comentarios…";
+
       try {
-        const {data, error} = await chatDb().rpc("get_suggestion_chat_by_id", {suggestion_id_in: String(suggestionId)});
+        const {data, error} = await chatDb().rpc(
+          "get_suggestion_chat_by_id",
+          {suggestion_id_in: String(suggestionId)}
+        );
+
         if (error) throw error;
+
         box.innerHTML = data?.length
-          ? data.map(message => `<div class="ces-chat-message ${chatEsc(message.sender)}"><strong>${message.sender === "admin" ? "Consejo Escolar" : "Usuario"}</strong><div>${chatEsc(message.body)}</div><small>${chatDate(message.created_at)}</small></div>`).join("")
+          ? data.map(message => `
+              <div class="ces-chat-message ${chatEsc(message.sender)}">
+                <strong>
+                  ${message.sender === "admin"
+                    ? "Consejo Escolar"
+                    : "Usuario"}
+                </strong>
+                <div>${chatEsc(message.body)}</div>
+                <small>${chatDate(message.created_at)}</small>
+              </div>
+            `).join("")
           : '<div class="empty">Todavía no hay comentarios.</div>';
+
       } catch (error) {
-        box.innerHTML = `<div class="error" style="display:block">${chatEsc(error.message)}</div>`;
+        box.innerHTML = `
+          <div class="error" style="display:block">
+            ${chatEsc(error.message)}
+          </div>
+        `;
       }
     }
 
+    // Añadimos únicamente la consulta de comentarios a cada sugerencia.
+    // Ya no existe ningún formulario para enviar mensajes.
     function addChatToCard(article) {
       if (article.querySelector("details.ces-comments")) return;
 
@@ -74,60 +169,39 @@
 
       const note = document.createElement("p");
       note.className = "ces-chat-note";
-      note.textContent = "Los mensajes se eliminan automáticamente a los 3 días.";
+      note.textContent =
+        "Los mensajes se eliminan automáticamente a los 3 días.";
 
       const box = document.createElement("div");
       box.className = "ces-chat-messages";
 
-      const form = document.createElement("form");
-      form.className = "ces-chat-form";
-
-      const input = document.createElement("input");
-      input.maxLength = 2000;
-      input.placeholder = "Responde al usuario…";
-
-      const button = document.createElement("button");
-      button.type = "submit";
-      button.textContent = "Enviar";
-
-      form.append(input, button);
-      details.append(summary, note, box, form);
+      details.append(summary, note, box);
       article.appendChild(details);
 
       details.addEventListener("toggle", () => {
-        if (details.open) loadAdminChat(article, box);
-      });
-
-      form.addEventListener("submit", async event => {
-        event.preventEventDefault?.();
-        event.preventDefault();
-        const body = input.value.trim();
-        if (!body) return;
-
-        button.disabled = true;
-        try {
-          const {error} = await chatDb().rpc("send_suggestion_chat_admin_message", {
-            suggestion_id_in: String(article.dataset.id),
-            message_in: body
-          });
-          if (error) throw error;
-          input.value = "";
-          await loadAdminChat(article, box);
-        } catch (error) {
-          alert(error.message || "No se ha podido enviar el comentario.");
-        } finally {
-          button.disabled = false;
+        if (details.open) {
+          loadAdminChat(article, box);
         }
       });
     }
 
+    // Aplicamos la consulta de comentarios a todas las sugerencias.
     function addChatToAdminCards() {
-      document.querySelectorAll("#suggestionsList article.suggestion").forEach(addChatToCard);
+      document
+        .querySelectorAll("#suggestionsList article.suggestion")
+        .forEach(addChatToCard);
     }
 
     addChatToAdminCards();
+
+    // Detectamos las sugerencias que se añadan posteriormente.
     const observer = new MutationObserver(addChatToAdminCards);
-    observer.observe(document.body, {childList:true, subtree:true});
+
+    observer.observe(document.body, {
+      childList:true,
+      subtree:true
+    });
+
   } catch (error) {
     document.body.textContent = error.message;
   }
