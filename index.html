@@ -8,43 +8,41 @@
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23142747'/%3E%3Ctext x='50' y='66' font-size='58' text-anchor='middle'%3E🎓%3C/text%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-/* DISTRIBUCIÓN DEL PANEL DE ADMINISTRACIÓN */
+/* DISTRIBUCIÓN DEFINITIVA DEL PANEL */
 .admin-fields {
     display: grid !important;
     grid-template-columns: 230px minmax(0, 1fr) !important;
+    grid-template-areas:
+        "estado notas"
+        ". botones" !important;
     gap: 12px !important;
-    align-items: end !important;
+    align-items: start !important;
 }
 
+/* Selector de estado */
 .admin-fields > div:nth-child(1) {
-    grid-column: 1;
-    grid-row: 1;
+    grid-area: estado !important;
 }
 
+/* Notas privadas */
 .admin-fields > div:nth-child(2) {
-    grid-column: 2;
-    grid-row: 1;
+    grid-area: notas !important;
 }
 
+/* Botones Guardar y Borrar */
 .admin-fields > div:last-child {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: start;
+    grid-area: botones !important;
+    justify-self: start !important;
 }
 
-.admin-fields > div:last-child button {
-    margin-right: 6px;
-}
-
-/* ADAPTACIÓN A MÓVILES */
+/* Móviles */
 @media (max-width: 700px) {
     .admin-fields {
         grid-template-columns: 1fr !important;
-    }
-
-    .admin-fields > div {
-        grid-column: 1 !important;
-        grid-row: auto !important;
+        grid-template-areas:
+            "estado"
+            "notas"
+            "botones" !important;
     }
 }
 :root{--primary:#2457d6;--dark:#142747;--background:#f3f6fc;--text:#1e293b;--muted:#64748b;--border:#d5dce8}
